@@ -26,7 +26,7 @@ const int EDGE_SOLVED[12][2] =
     {2,4},
     {5,1},
     {5,4},
-    {3,2},
+    {3,2},  
     {3,1},
     {3,5},
     {3,4}
@@ -50,7 +50,7 @@ void init_edge_lookup()
     }
 }
 
-EdgeState extract_edge_state(const State &s)
+EdgeState extract_edge_state1(const State &s)
 {
     EdgeState e;
     for(int i = 0; i<12; ++i)
@@ -76,6 +76,39 @@ EdgeState extract_edge_state(const State &s)
         else 
             e.orient[i] = 1;
     }
+    return e;
+}
+
+EdgeState extract_edge_state2(const State& s)
+{
+    EdgeState e;
+
+    for(int i = 0; i < 12; ++i)
+    {
+        e.pos[i] = 255;
+        e.orient[i] = 0;
+    }
+
+    for(int i = 0; i < 12; ++i)
+    {
+        int e0 = s[EDGE_STICKERS[i][0]];
+        int e1 = s[EDGE_STICKERS[i][1]];
+
+        int piece = EDGE_PIECE_LOOKUP[e0][e1];
+
+        if(piece < 6)
+            continue;
+
+        int face = EDGE_SOLVED[piece][0];
+
+        e.pos[i] = piece - 6;
+
+        if(e0 == face)
+            e.orient[i] = 0;
+        else
+            e.orient[i] = 1;
+    }
+
     return e;
 }
 
@@ -358,14 +391,76 @@ int encode_edge_coord(const EdgeCoord& e)
     return (e.comb * 720 + e.perm) * 64 + e.orient;
 }
 
-vector<int8_t> build_edge_db()
+vector<int8_t> build_edge_db1()
+{
+    const int DB_SIZE = 924 * 720 * 64;
+
+    vector<int8_t> db(DB_SIZE, -1);
+    vector<int8_t> prevTracker(DB_SIZE, -1);
+
+    EdgeState solvedState = extract_edge_state1(solved);
+
+    EdgeCoord solvedCoord;
+    solvedCoord.comb = encode_edge_combination(solvedState);
+    solvedCoord.perm = encode_edge_perm(solvedState);
+    solvedCoord.orient = encode_edge_orient(solvedState);
+
+    db[encode_edge_coord(solvedCoord)] = 0;
+
+    int count = 1;
+
+    vector<EdgeCoord> currentLevel = { solvedCoord };
+
+    for(int depth = 0; !currentLevel.empty(); ++depth)
+    {
+        cout << "Depth " << depth
+             << ", states: "
+             << currentLevel.size()
+             << '\n';
+
+        vector<EdgeCoord> nextLevel;
+
+        for(const EdgeCoord& curr : currentLevel)
+        {
+            for(int mv = 0; mv < 18; ++mv)
+            {
+                EdgeCoord next;
+
+                auto cp = EDGE_COMB_PERM_NEXT[curr.comb][curr.perm][mv];
+
+                next.comb = cp.comb;
+                next.perm = cp.perm;
+
+                next.orient = EDGE_ORIENT_NEXT[curr.comb][curr.orient][mv];
+
+                int idx = encode_edge_coord(next);
+
+                if(db[idx] != -1)
+                    continue;
+
+                db[idx] = depth + 1;
+                prevTracker[idx] = mv;
+                nextLevel.push_back(next);
+                count++;
+            }
+        }
+
+        currentLevel = move(nextLevel);
+    }
+
+    cout << "Built " << count << " states.\n";
+
+    return db;
+}
+
+vector<int8_t> build_edge_db2()
 {
     const int DB_SIZE = 924 * 720 * 64;
 
     vector<int8_t> db(DB_SIZE, -1);
 
-    EdgeState solvedState = extract_edge_state(solved);
-
+    EdgeState solvedState = extract_edge_state2(solved);
+    cout << "EXTRACT OK";
     EdgeCoord solvedCoord;
     solvedCoord.comb = encode_edge_combination(solvedState);
     solvedCoord.perm = encode_edge_perm(solvedState);
@@ -418,20 +513,37 @@ vector<int8_t> build_edge_db()
     return db;
 }
 
-vector<int8_t> EDGE_DB;
+vector<int8_t> EDGE_DB1;
+vector<int8_t> EDGE_DB2;
 
-void init_edge_db()
+void init_edge_db1()
 {
-    if(load_db(EDGE_DB, "edge.db"))
+    if(load_db(EDGE_DB1, "edge1.db"))
     {
-        cout << "Loaded edge DB from file.\n";
+        cout << "Loaded edge DB 1 from file.\n";
         return;
     }
 
-    cout << "Building edge DB (first time only)...\n";
+    cout << "Building edge DB 1 (first time only)...\n";
 
-    EDGE_DB = build_edge_db();
+    EDGE_DB1 = build_edge_db1();
 
-    if(save_db(EDGE_DB, "edge.db"))
-        cout << "Saved edge.db\n";
+    if(save_db(EDGE_DB1, "edge1.db"))
+        cout << "Saved edge1.db\n";
+}
+
+void init_edge_db2()
+{
+    if(load_db(EDGE_DB2, "edge2.db"))
+    {
+        cout << "Loaded edge DB 2 from file.\n";
+        return;
+    }
+
+    cout << "Building edge DB 2 (first time only)...\n";
+
+    EDGE_DB2 = build_edge_db2();
+
+    if(save_db(EDGE_DB2, "edge2.db"))
+        cout << "Saved edge2.db\n";
 }

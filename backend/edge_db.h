@@ -15,7 +15,8 @@ struct EdgeState
     bool orient[12];
 };
 
-EdgeState extract_edge_state(const State& s);
+EdgeState extract_edge_state1(const State& s);
+EdgeState extract_edge_state2(const State& s);
 
 extern int COMB[13][13];
 void build_comb_table();
@@ -57,6 +58,9 @@ struct EdgeCoord
 
 int encode_edge_coord(const EdgeCoord& e);
 
-vector<int8_t> build_edge_db();
-extern vector<int8_t> EDGE_DB;
-void init_edge_db();
+vector<int8_t> build_edge_db1();
+vector<int8_t> build_edge_db2();
+extern vector<int8_t> EDGE_DB1;
+extern vector<int8_t> EDGE_DB2;
+void init_edge_db1();
+void init_edge_db2();

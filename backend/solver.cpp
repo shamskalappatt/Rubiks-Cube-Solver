@@ -14,7 +14,8 @@ void initializeSolver()
     build_edge_orient_table();
 
     init_corner_db();
-    init_edge_db();
+    init_edge_db1();
+    init_edge_db2();
 }
 
 vector<string> solveCube(const State& cube)
