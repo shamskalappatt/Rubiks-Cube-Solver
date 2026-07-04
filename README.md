@@ -18,7 +18,7 @@ f(n) = g(n) + h(n) (where g is the depth of the state)
 
 IDA* performs a series of depth-first searches with increasing cost bounds. Because the heuristic is admissible, the first solution found is guaranteed to be optimal. This is unlike regular DFS where you would usually have find the minimum of all possible solutions.
 
-![IDA* in trees](images\image.png)
+![IDA* in trees](images/image.png)
 
 To reduce the branching factor redundant moves are eliminated:
 Consecutive turns of the same face are skipped.
@@ -30,7 +30,7 @@ Another optimization that we implimented is move ordering wherein we order the r
 ### Heurestic function:
 The heurestic function: the heurestic function that we use here uses pattern databases or PDB, specifically the corner database for all 8 corners and 2 edge databases one for the first 6 edges and the other for the remaining 6. For every state the heurestic takes the maximum value from all the PDB's.
 
-![Heurestic function used](images\image-1.png)
+![Heurestic function used](images/image-1.png)
 
 ### Pattern Database:
 When thinking about deriving a good heurestic function you may think of contructing a precomputed lookup table that tells us the mimimun moves required to reach the solved state for all states of the cube. However since there are a staggering 43 quintillion states in a 3x3x3 rubik's cube, we cannot store the number of moves it takes to solve each and every state of the cube. That would take an impractically large ammount of space. Although if this were possible we would have a perfect heurestic: one that tells us exactly how many moves are needed to reach the solution for every state.
@@ -41,23 +41,23 @@ This is why we use multiple PDBs, 3 in this case. Taking the max value of all of
 
 The PDBs are initialized via breadth-first search (BFS) which gives the minimum number of moves for a solved cube to reach every subset state. This conversely gives us the minimum number of moves for every state to reach solved state.
 
-![BFS to construct the corner database](images\image-2.png)
+![BFS to construct the corner database](images/image-2.png)
 
 ### Coordinate System:
 We also needed a better way to keep track of the cube state. Keeping an array of 54 stickers at all times to know the state proved to be inefficient since to calculate the heurestic we only needed subsets of the cube and hence a lot of the information is not even used. This is also the case while constructing the databases. To resolve this we only keep track in the form of subset coordinates. Coordinates tell us exactly which state each subset is in using few numbers for corners we require the permutation number and the orientation number, for edges we required the combination number as well.
 
-![Corner Coordinate Implementation](images\image-3.png)
+![Corner Coordinate Implementation](images/image-3.png)
 
 The coordinate numbers are derived from an actual subset state using encode function, so each coordinate maps to a unique subset state. We can retreive the subset state from a coordinate using complimentary decode functions. For example the corner permutations are encoded using Lehmer Code and decoded using its inverse.
 
-![Lehmer Code for Corner Permutation Number](images\image-4.png)
+![Lehmer Code for Corner Permutation Number](images/image-4.png)
 
 ### Transition Tables:
 However replacing the array representation of the state also meant we needed a new way to know the next state after a particular move. This was acheived using precomputed lookup tables that would tell us the next coordinate after every move for a each coordinate. Theese are relatively small and saves us a significant ammount of time by replacing the apply move function. These are known as transition tables. They are extremely cheap and can just be intialized when the server is booted up. 
 
 Hence we can effectively search and build databases without needing to use the full 54 member array for each function call.
 
-![Construction of Corner Permutation Transition Table](images\image-5.png)
+![Construction of Corner Permutation Transition Table](images/image-5.png)
 
 
 ## Installation
@@ -110,6 +110,7 @@ npm run dev
 3. Open the displayed localhost URL in your browser.
 4. Configure the 3D cube to a valid state and hit **Solve**.
 
+![Frontend](images/image6.png)
 ### Disclaimers:
 
 1. Valid Cube States
